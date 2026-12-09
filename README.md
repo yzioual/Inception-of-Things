@@ -21,7 +21,12 @@ The project is structured into four distinct parts, progressing from virtualized
 │       ├── app.yml      # Deployments and Services for App1, App2, App3
 │       └── ingress.yml  # Traefik Ingress routing configuration
 ├── p3/                  # Part 3: K3d and GitOps with Argo CD
-│   ├── setup.sh         # Installation and environment setup script
+│   ├── scripts/
+│   │   ├── main.sh           # Entry point: runs the whole setup
+│   │   ├── constants.sh      # Cluster name, namespaces, ports, colors
+│   │   ├── display.sh        # Logging helpers and final summary
+│   │   ├── installation.sh   # Installs Docker, K3d, kubectl; checks Docker access
+│   │   └── setup.sh          # Cluster, Argo CD, app deployment, port-forwarding
 │   ├── confs/
 │   │   └── application.yaml  # Argo CD Application manifest
 │   └── app/             # Application Kubernetes resources
@@ -128,39 +133,60 @@ Part 3 transitions from heavy Virtual Machines to lightweight containerized Kube
   * `argocd`: Dedicated namespace for Argo CD controllers and UI.
   * `dev`: Namespace where the application is automatically deployed.
 
-### Setup Script Flow (`p3/setup.sh`)
-1. Installs system dependencies: Docker, K3d, and `kubectl`.
-2. Creates K3d cluster with load balancer port mappings (`80:80`, `443:443`).
-3. Creates required namespaces (`argocd` and `dev`).
-4. Installs Argo CD server via official manifests.
-5. Applies Argo CD Application manifest (`p3/confs/application.yaml`).
-6. Configures port forwarding for Argo CD web UI (`localhost:8080`) and application endpoint (`localhost:8888`).
-7. Retrieves and displays the initial admin password for Argo CD.
+### Setup Script Flow (`p3/scripts/main.sh`)
+1. Installs system dependencies: Docker, K3d, and `kubectl` (skips any that are already installed).
+2. Checks that the Docker daemon is running and that the current user can use it. On a fresh Docker install the script stops here: run `newgrp docker` (or log out and back in), then run it again.
+3. Creates the K3d cluster with load balancer port mappings (`80:80`, `443:443`) and switches `kubectl` to its context.
+4. Creates the required namespaces (`argocd` and `dev`).
+5. Installs Argo CD from the official manifests and waits for it to be ready.
+6. Retrieves and displays the initial Argo CD admin password.
+7. Applies the Argo CD Application manifest (`p3/confs/application.yaml`).
+8. Waits for Argo CD to sync the app into `dev` and for the pod to be ready.
+9. Starts port-forwarding for the Argo CD web UI (`https://localhost:8080`) and the application (`http://localhost:8888`).
+
+The script can be run again safely: existing tools, cluster, namespaces and Argo CD are reused, and old port-forwards are replaced.
 
 ### Application Deployment & GitOps Synchronization
-* **App Repository**: Argo CD monitors a public GitHub repository.
+* **App Repository**: Argo CD monitors the public GitHub repository `https://github.com/yzioual/rtijani.git` (branch `main`, path `p3/app`).
 * **Manifests**: `p3/app/deployment.yaml` and `p3/app/service.yaml`.
-* **Docker Image**: `wil42/playground:v1` or `wil42/playground:v2`.
+* **Docker Image**: Wil's pre-made application from Docker Hub, `wil42/playground:v1` or `wil42/playground:v2`.
 * **Automated Sync Policy**:
   * `prune: true`: Automatically deletes resources removed from Git.
   * `selfHeal: true`: Reverts manual cluster changes to match Git state.
 
 ### Commands to Run
 ```bash
-cd p3
-bash setup.sh
+bash p3/scripts/main.sh
 ```
+The script locates its files relative to itself, so it can be run from any directory.
+
+### Verification
+```bash
+kubectl get ns                      # argocd and dev exist
+kubectl get pods -n argocd          # Argo CD components are Running
+kubectl get pods -n dev             # playground pod is Running
+curl http://localhost:8888/         # {"status":"ok","message":"v1"}
+```
+Argo CD UI: `https://localhost:8080`, user `admin`, password printed by the script.
 
 ### Testing Version Updates
-1. Access application endpoint:
+1. Check the current version:
    ```bash
-   curl http://localhost:8888/
+   curl http://localhost:8888/       # {"status":"ok","message":"v1"}
    ```
-2. Update application image tag in your remote GitHub repository (`v1` -> `v2`).
-3. Argo CD automatically detects the change, synchronizes the cluster, and updates the running pods.
-4. Verify updated version:
+2. Switch the image tag and labels from `v1` to `v2` in the GitHub repository:
    ```bash
-   curl http://localhost:8888/
+   sed -i 's/version: v1/version: v2/; s|wil42/playground:v1|wil42/playground:v2|' p3/app/deployment.yaml
+   git commit -am "p3: switch app to v2" && git push
+   ```
+3. Argo CD detects the change (polling every ~3 minutes, or click **Refresh** in the UI), syncs the cluster, and replaces the pod:
+   ```bash
+   kubectl get pods -n dev --show-labels -w
+   ```
+4. The rollout replaces the pod, which ends the old port-forward. Start it again and verify:
+   ```bash
+   kubectl port-forward -n dev svc/playground 8888:8888 >/dev/null 2>&1 &
+   curl http://localhost:8888/       # {"status":"ok","message":"v2"}
    ```
 
 ---
