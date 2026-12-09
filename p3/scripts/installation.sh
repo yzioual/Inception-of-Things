@@ -94,8 +94,18 @@ install_kubectl() {
 	log_info "kubectl installed successfully"
 }
 
+verify_docker_daemon() {
+	if ! docker info >/dev/null 2>&1; then
+		[ -d /run/systemd/system ] && $SUDO systemctl enable --now docker
+		docker info >/dev/null 2>&1 || {
+			echo "Docker daemon not reachable" >&2; exit 1
+		}
+	fi
+}
+
 install_tools() {
 	install_docker
+	verify_docker_daemon
 	install_k3d
 	install_kubectl
 }
