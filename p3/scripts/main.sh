@@ -20,6 +20,9 @@ main() {
 	setup_argo_cd
 	log_info "ArgoCD setup is finished, and now are verifying deployment"
 
+	# Expose the Argo CD UI and the app on localhost
+	setup_port_forwarding
+
 	# the end
 	finish
 }

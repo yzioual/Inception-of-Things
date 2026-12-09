@@ -123,12 +123,27 @@ apply_argocd_app() {
 	log_info "Argo CD Application applied"
 }
 
+wait_for_app() {
+	log_info "Waiting for Argo CD to sync the app into '$DEV_NS'..."
+
+	for _ in $(seq 1 60); do
+		if kubectl get deployment playground -n "$DEV_NS" >/dev/null 2>&1; then
+			break
+		fi
+		sleep 5
+	done
+
+	kubectl rollout status deployment/playground -n "$DEV_NS" --timeout=180s ||
+		log_warn "Playground app is not ready yet"
+}
+
 setup_argo_cd() {
 	create_ns
 	install_argocd
 	verify_argocd_setup
 	get_argocd_password
 	apply_argocd_app
+	wait_for_app
 }
 
 setup_port_forwarding() {
@@ -150,6 +165,5 @@ setup_port_forwarding() {
 	log_info "Port-forwarding started (PID: $PF_PID)"
 	log_info "Argo CD UI will be available at: https://localhost:$ARGOCD_PORT_LOCAL"
 	log_info "Docker Registry will be available at: https://localhost:$DOCKER_PORT"
-
 	sleep 3
 }
