@@ -1,6 +1,7 @@
+# shellcheck disable=SC2034
 # shellcheck shell=bash
 
-# K3d reletad
+# K3d related
 CLUSTER_NAME="iot-cluster"
 
 # ArgoCD related

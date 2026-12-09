@@ -40,7 +40,6 @@ install_docker() {
 	log_info "Installing Docker..."
 	curl -fsSL https://get.docker.com -o get-docker.sh
 	sudo bash get-docker.sh
-	bash get-docker.sh
 	rm get-docker.sh
 
 	log_info "Adding ${target_user} to docker group..."
@@ -95,6 +94,8 @@ install_kubectl() {
 }
 
 verify_docker_daemon() {
+	local SUDO='sudo'
+
 	if ! docker info >/dev/null 2>&1; then
 		[ -d /run/systemd/system ] && $SUDO systemctl enable --now docker
 		docker info >/dev/null 2>&1 || {
