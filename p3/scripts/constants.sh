@@ -10,8 +10,8 @@ ARGOCD_NS="argocd"
 ARGOCD_PORT="443"
 ARGOCD_PORT_LOCAL="8080"
 
-# Docker related
-DOCKER_PORT="8888"
+# Playground app related
+APP_PORT="8888"
 
 # Colors and stuff
 RED='\033[0;31m'

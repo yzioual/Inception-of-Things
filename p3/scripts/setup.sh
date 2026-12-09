@@ -3,7 +3,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/constants.sh"
+source "$SCRIPT_DIR/display.sh"
 
 create_k3d_cluster() {
 	if k3d cluster list | grep -q "$CLUSTER_NAME"; then
@@ -160,11 +160,11 @@ setup_port_forwarding() {
 
 	kubectl port-forward \
 		-n "$DEV_NS" \
-		svc/playground "$DOCKER_PORT:8888" >/dev/null 2>&1 &
+		svc/playground "$APP_PORT:8888" >/dev/null 2>&1 &
 	local app_pf_pid=$!
 
 	log_info "Argo CD UI:     https://localhost:$ARGOCD_PORT_LOCAL (PID: $argocd_pf_pid)"
-	log_info "Playground app: http://localhost:$DOCKER_PORT (PID: $app_pf_pid)"
+	log_info "Playground app: http://localhost:$APP_PORT (PID: $app_pf_pid)"
 	sleep 3
 
 	if ! kill -0 "$argocd_pf_pid" 2>/dev/null; then

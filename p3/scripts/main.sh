@@ -18,7 +18,7 @@ main() {
 
 	# Write the NS, setup ArgoCD
 	setup_argo_cd
-	log_info "ArgoCD setup is finished, and now are verifying deployment"
+	log_info "Argo CD is set up and the app is deployed"
 
 	# Expose the Argo CD UI and the app on localhost
 	setup_port_forwarding
