@@ -110,16 +110,15 @@ get_argocd_password() {
 apply_argocd_app() {
 	log_info "Applying Argo CD Application..."
 
-	SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-	APP_MANIFEST="$SCRIPT_DIR/p3/confs/application.yaml"
+	local app_manifest
+	app_manifest="$(cd "$SCRIPT_DIR/.." && pwd)/confs/application.yaml"
 
-	if [ ! -f "$APP_MANIFEST" ]; then
-		log_error "Application manifest not found at $APP_MANIFEST"
-		log_warn "Skipping application deployment"
+	if [ ! -f "$app_manifest" ]; then
+		log_error "Application manifest not found at $app_manifest"
 		return 1
 	fi
 
-	kubectl apply -f "$APP_MANIFEST"
+	kubectl apply -f "$app_manifest"
 
 	log_info "Argo CD Application applied"
 }
