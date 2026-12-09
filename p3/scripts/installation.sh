@@ -95,13 +95,29 @@ install_kubectl() {
 
 verify_docker_daemon() {
 	local SUDO='sudo'
+	if [ "$(id -u)" -eq 0 ]; then
+		SUDO=''
+	fi
+
+	if ! $SUDO docker info >/dev/null 2>&1; then
+		if [ -d /run/systemd/system ]; then
+			log_info "Starting Docker daemon..."
+			$SUDO systemctl enable --now docker
+		fi
+		if ! $SUDO docker info >/dev/null 2>&1; then
+			log_error "Docker daemon is not reachable"
+			exit 1
+		fi
+	fi
 
 	if ! docker info >/dev/null 2>&1; then
-		[ -d /run/systemd/system ] && $SUDO systemctl enable --now docker
-		docker info >/dev/null 2>&1 || {
-			echo "Docker daemon not reachable" >&2; exit 1
-		}
+		log_error "Docker is running, but '$(id -un)' cannot access it yet."
+		log_warn "This shell is not in the 'docker' group yet."
+		log_warn "Run 'newgrp docker' (or log out and back in), then run this script again."
+		exit 1
 	fi
+
+	log_info "Docker daemon is running and accessible"
 }
 
 install_tools() {
