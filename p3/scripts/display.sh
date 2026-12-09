@@ -20,3 +20,10 @@ log_error() {
 command_exists() {
 	command -v "$1" >/dev/null 2>&1
 }
+
+finish() {
+	log_info "Setup completed successfully!"
+	log_info "Access Argo CD UI at: https://localhost:$ARGOCD_PORT_LOCAL"
+	log_info "Username: admin"
+	log_info "Run 'kubectl logs -f -n $ARGOCD_NS -l app.kubernetes.io/part-of=argocd' to see logs"
+}

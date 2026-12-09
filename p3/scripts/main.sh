@@ -20,10 +20,8 @@ main() {
 	setup_argo_cd
 	log_info "ArgoCD setup is finished, and now are verifying deployment"
 
-	log_info "Setup completed successfully!"
-	log_info "Access Argo CD UI at: https://localhost:$ARGOCD_PORT_LOCAL"
-	log_info "Username: admin"
-	log_info "Run 'kubectl logs -f -n $ARGOCD_NS -l app.kubernetes.io/part-of=argocd' to see logs"
+	# the end
+	finish
 }
 
 main
