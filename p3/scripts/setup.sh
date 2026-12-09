@@ -147,23 +147,30 @@ setup_argo_cd() {
 }
 
 setup_port_forwarding() {
-	log_info "Setting up port-forwarding for Argo CD UI..."
+	log_info "Setting up port-forwarding..."
 
 	pkill -f "kubectl port-forward.*argocd-server" || true
+	pkill -f "kubectl port-forward.*svc/playground" || true
 	sleep 1
 
 	kubectl port-forward \
 		-n "$ARGOCD_NS" \
-		svc/argocd-server "$ARGOCD_PORT_LOCAL:$ARGOCD_PORT" &
-
-	PF_PID=$!
+		svc/argocd-server "$ARGOCD_PORT_LOCAL:$ARGOCD_PORT" >/dev/null 2>&1 &
+	local argocd_pf_pid=$!
 
 	kubectl port-forward \
 		-n "$DEV_NS" \
-		svc/playground "$DOCKER_PORT:8888" &
+		svc/playground "$DOCKER_PORT:8888" >/dev/null 2>&1 &
+	local app_pf_pid=$!
 
-	log_info "Port-forwarding started (PID: $PF_PID)"
-	log_info "Argo CD UI will be available at: https://localhost:$ARGOCD_PORT_LOCAL"
-	log_info "Docker Registry will be available at: https://localhost:$DOCKER_PORT"
+	log_info "Argo CD UI:     https://localhost:$ARGOCD_PORT_LOCAL (PID: $argocd_pf_pid)"
+	log_info "Playground app: http://localhost:$DOCKER_PORT (PID: $app_pf_pid)"
 	sleep 3
+
+	if ! kill -0 "$argocd_pf_pid" 2>/dev/null; then
+		log_warn "Argo CD port-forward stopped (is port $ARGOCD_PORT_LOCAL already in use?)"
+	fi
+	if ! kill -0 "$app_pf_pid" 2>/dev/null; then
+		log_warn "Playground port-forward stopped (is svc/playground in '$DEV_NS'?)"
+	fi
 }
